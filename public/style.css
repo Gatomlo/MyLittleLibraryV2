@@ -1158,19 +1158,25 @@ tr.row-selected td { background: var(--accent-soft); }
 
 /* Fiche livre : colonnes de droite / de gauche (exemplaires, autres livres) */
 .book-layout.has-right { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
-.book-detail.has-left { grid-template-columns: 340px minmax(0, 1fr); }
 .book-side { min-width: 0; }
 .book-side h2 { font-size: 1.05rem; margin: 16px 0 8px; }
 .book-side .book-sec:first-child h2:first-child { margin-top: 0; }
-.book-side .card { overflow-x: auto; }
+.book-side .card { overflow-x: hidden; }
+.book-side .btn-row { flex-wrap: wrap; }
 .book-left { min-width: 0; }
 .book-left .book-side { margin-top: 14px; }
 .book-left .cover { max-width: 220px; }
 @media (max-width: 1000px) { .book-layout.has-right { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) {
+/* Colonnes etroites : tableaux empiles (une ligne = un bloc), jamais de defilement lateral. */
+.book-side table thead { display: none; }
+.book-side table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.book-side table tr:last-child { border-bottom: 0; }
+.book-side table td { display: block; border: 0; padding: 2px 0; text-align: left !important; }
+.book-detail.has-left { grid-template-columns: 300px minmax(0, 1fr); }
+@media (max-width: 900px) {
   .book-detail.has-left { grid-template-columns: minmax(0, 1fr); }
   .book-left { display: contents; }
-  .book-left .cover { order: 1; }
+  .book-left .cover { order: 1; max-width: 180px; }
   .book-info { order: 2; }
   .book-left .book-side { order: 3; margin-top: 0; }
 }
