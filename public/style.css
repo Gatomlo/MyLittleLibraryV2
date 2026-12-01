@@ -1172,7 +1172,7 @@ tr.row-selected td { background: var(--accent-soft); }
 .book-side table tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .book-side table tr:last-child { border-bottom: 0; }
 .book-side table td { display: block; border: 0; padding: 2px 0; text-align: left !important; }
-.book-detail.has-left { grid-template-columns: 300px minmax(0, 1fr); }
+.book-detail.has-left { grid-template-columns: 220px minmax(0, 1fr); }
 @media (max-width: 900px) {
   .book-detail.has-left { grid-template-columns: minmax(0, 1fr); }
   .book-left { display: contents; }
