@@ -1200,3 +1200,10 @@ tr.row-selected td { background: var(--accent-soft); }
 .multi-filter > summary::-webkit-details-marker { display: none; }
 .multi-filter > summary::after { content: ' ▾'; color: var(--muted); }
 .multi-panel { position: absolute; z-index: 20; left: 0; min-width: 100%; margin-top: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 8px 12px; display: grid; gap: 6px; }
+
+/* Carte Livre numerique : badge + infos, puis actions */
+.ebook-card { display: grid; gap: 12px; }
+.ebook-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ebook-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ebook-actions .btn { justify-content: center; }
+.book-side .ebook-actions .btn { flex: 1 1 auto; }

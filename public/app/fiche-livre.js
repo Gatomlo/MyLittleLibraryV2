@@ -323,15 +323,6 @@ function bindStatusEditor(book) {
 const FILE_LEVELS = [['public', 'Tout le monde (même sans connexion)'], ['members', 'Comptes de la bibliothèque (lecteurs compris)'], ['managers', 'Bibliothécaires et gestionnaires'], ['admin', 'Administrateurs']];
 const fmtSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(n / 1024))} Ko`);
 
-// Presence du fichier et boutons selon les droits du visiteur (book.ebookFile).
-function ebookFileHtml(book) {
-  const f = book.ebookFile;
-  if (!f) return '';
-  return `<div class="ebook-file"><span class="small muted">Fichier epub · ${fmtSize(f.size)}</span>
-    ${f.read ? `<a class="btn btn-small btn-primary" href="#/read/${book.id}">Lire</a>` : ''}
-    ${f.download ? `<a class="btn btn-small" href="${esc(LIB)}/api/public/books/${book.id}/epub?download=1" download>Télécharger</a>` : ''}</div>`;
-}
-
 // Exemplaire papier (public) : tableau des exemplaires papier seulement.
 function publicCopiesHtml(book) {
   if (!book.copies.length) return '<p class="muted">Aucun exemplaire papier.</p>';
@@ -344,25 +335,25 @@ function publicCopiesHtml(book) {
 // Carte "Livre numerique", independante de la carte des exemplaires papier (place propre
 // dans les reglages). Vide s'il n'y a rien a montrer.
 function ebookCardHtml(book, manage) {
-  let body = '';
-  if (manage) {
-    const e = book.copies.find((c) => c.format === 'ebook');
-    if (e) {
-      body = `<table class="stack"><tbody><tr class="copy-ebook">
-        <td><span class="badge badge-ebook">Numérique</span></td>
-        <td>${esc(e.location) || '<span class="muted">—</span>'}${e.notes ? `<div class="small muted">${esc(e.notes)}</div>` : ''}</td>
-        <td>${e.file ? ebookFileHtml(book) || `<span class="small muted">Fichier epub · ${fmtSize(e.file.size)}</span>`
-          : '<span class="small muted">Pas de fichier</span>'}</td>
-        <td style="text-align:right;white-space:nowrap"><button class="btn btn-small" data-edit-copy="${e.id}">Modifier</button></td>
-      </tr></tbody></table>`;
-    } else if (features().ebooks) {
-      body = '<div class="btn-row"><button class="btn" id="add-ebook">+ <span class="hide-mobile">Exemplaire </span>numérique</button></div>';
-    }
-  } else if (book.ebookCopies) {
-    body = `<div class="table-wrap"><table><tbody><tr><td><span class="badge badge-ebook">Numérique</span></td>
-      <td>${ebookFileHtml(book) || '<span class="small muted">Version numérique</span>'}</td></tr></tbody></table></div>`;
+  const e = manage ? book.copies.find((c) => c.format === 'ebook') : null;
+  if (manage && !e && !features().ebooks) return '';
+  if (!manage && !book.ebookCopies) return '';
+  const f = book.ebookFile;
+  let body;
+  if (manage && !e) {
+    body = '<div class="btn-row"><button class="btn" id="add-ebook">+ <span class="hide-mobile">Exemplaire </span>numérique</button></div>';
+  } else {
+    const meta = [f ? `epub · ${fmtSize(f.size)}` : (manage && e && !e.file ? 'Pas de fichier' : ''), e && e.location ? esc(e.location) : ''].filter(Boolean).join(' · ');
+    const actions = [
+      f && f.read ? `<a class="btn btn-primary" href="#/read/${book.id}">${iconText('catalog', 'Lire')}</a>` : '',
+      f && f.download ? `<a class="btn" href="${esc(LIB)}/api/public/books/${book.id}/epub?download=1" download title="Télécharger" aria-label="Télécharger">${iconText('install', 'Télécharger')}</a>` : '',
+      e ? `<button class="btn btn-icon" data-edit-copy="${e.id}" title="Modifier" aria-label="Modifier">${iconText('edit', 'Modifier')}</button>` : '',
+    ].join('');
+    body = `<div class="ebook-head"><span class="badge badge-ebook">Numérique</span>${meta ? `<span class="small muted">${meta}</span>` : ''}</div>
+      ${e && e.notes ? `<div class="small muted">${esc(e.notes)}</div>` : ''}
+      ${actions ? `<div class="ebook-actions">${actions}</div>` : ''}`;
   }
-  return body ? `<div class="book-sec"><h2>Livre numérique</h2><div class="card" id="ebook-card">${body}</div></div>` : '';
+  return `<div class="book-sec"><h2>Livre numérique</h2><div class="card ebook-card" id="ebook-card">${body}</div></div>`;
 }
 
 // Exemplaires papier (code, etiquette, pret) ; le numerique a sa propre carte.
