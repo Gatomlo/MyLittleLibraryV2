@@ -41,10 +41,11 @@ async function viewBook(id) {
   const conf = (state.settings && state.settings.bookPage) || {};
   const placeOf = (k) => (['bottom', 'right', 'left', 'off'].includes(conf[k]) ? conf[k] : 'bottom');
   const sections = {
-    copies: `<div class="book-sec"><h2>Exemplaires</h2>
+    copies: `<div class="book-sec"><h2>Exemplaires papier</h2>
       <div class="card" id="copies">${manage ? adminCopiesHtml(book) : publicCopiesHtml(book)}</div>
       ${manage ? `<div id="reservations">${reservationsHtml(book)}</div>` : ''}
       ${manage && book.history.length ? `<h2>Historique des prêts</h2><div class="card table-wrap">${historyHtml(book.history)}</div>` : ''}</div>`,
+    ebook: ebookCardHtml(book, manage),
     series: '<div class="book-sec" id="related-series"></div>',
     authors: '<div class="book-sec" id="related-authors"></div>',
   };
@@ -331,28 +332,43 @@ function ebookFileHtml(book) {
     ${f.download ? `<a class="btn btn-small" href="${esc(LIB)}/api/public/books/${book.id}/epub?download=1" download>Télécharger</a>` : ''}</div>`;
 }
 
+// Exemplaire papier (public) : tableau des exemplaires papier seulement.
 function publicCopiesHtml(book) {
-  if (!book.copies.length && !book.ebookCopies) return '<p class="muted">Aucun exemplaire.</p>';
+  if (!book.copies.length) return '<p class="muted">Aucun exemplaire papier.</p>';
   return `<div class="table-wrap"><table><thead><tr><th>Exemplaire</th><th>Emplacement</th><th>État</th></tr></thead><tbody>
     ${book.copies.map((c) => `<tr><td class="code">${esc(c.code)}</td><td>${esc(c.location) || '<span class="muted">—</span>'}</td>
       <td>${c.reserved ? '<span class="badge badge-reserved">Réservé</span>' : c.available ? '<span class="badge badge-ok">Disponible</span>' : '<span class="badge badge-warn">Emprunté</span>'}</td></tr>`).join('')}
-    ${book.ebookCopies ? `<tr><td><span class="badge badge-ebook">Numérique</span></td><td><span class="muted">—</span></td><td>${ebookFileHtml(book) || '<span class="small muted">Version numérique</span>'}</td></tr>` : ''}
   </tbody></table></div>`;
 }
 
-// Exemplaires papier (code, etiquette, pret) puis numerique (sans code ni pret).
+// Carte "Livre numerique", independante de la carte des exemplaires papier (place propre
+// dans les reglages). Vide s'il n'y a rien a montrer.
+function ebookCardHtml(book, manage) {
+  let body = '';
+  if (manage) {
+    const e = book.copies.find((c) => c.format === 'ebook');
+    if (e) {
+      body = `<table class="stack"><tbody><tr class="copy-ebook">
+        <td><span class="badge badge-ebook">Numérique</span></td>
+        <td>${esc(e.location) || '<span class="muted">—</span>'}${e.notes ? `<div class="small muted">${esc(e.notes)}</div>` : ''}</td>
+        <td>${e.file ? ebookFileHtml(book) || `<span class="small muted">Fichier epub · ${fmtSize(e.file.size)}</span>`
+          : '<span class="small muted">Pas de fichier</span>'}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="btn btn-small" data-edit-copy="${e.id}">Modifier</button></td>
+      </tr></tbody></table>`;
+    } else if (features().ebooks) {
+      body = '<div class="btn-row"><button class="btn" id="add-ebook">+ <span class="hide-mobile">Exemplaire </span>numérique</button></div>';
+    }
+  } else if (book.ebookCopies) {
+    body = `<div class="table-wrap"><table><tbody><tr><td><span class="badge badge-ebook">Numérique</span></td>
+      <td>${ebookFileHtml(book) || '<span class="small muted">Version numérique</span>'}</td></tr></tbody></table></div>`;
+  }
+  return body ? `<div class="book-sec"><h2>Livre numérique</h2><div class="card" id="ebook-card">${body}</div></div>` : '';
+}
+
+// Exemplaires papier (code, etiquette, pret) ; le numerique a sa propre carte.
 function adminCopiesHtml(book) {
   const physical = book.copies.filter((c) => c.format !== 'ebook');
-  const hasEbook = book.copies.some((c) => c.format === 'ebook');
-  const rows = book.copies.map((c) => (c.format === 'ebook' ? `
-    <tr class="copy-ebook">
-      <td><span class="badge badge-ebook">Numérique</span></td>
-      <td>${esc(c.location) || '<span class="muted">—</span>'}${c.notes ? `<div class="small muted">${esc(c.notes)}</div>` : ''}</td>
-      <td>${c.file ? ebookFileHtml(book) || `<span class="small muted">Fichier epub · ${fmtSize(c.file.size)}</span>`
-        : '<span class="small muted">Pas de fichier</span>'}</td>
-      <td><span class="small muted">Pas d'étiquette</span></td>
-      <td style="text-align:right;white-space:nowrap"><button class="btn btn-small" data-edit-copy="${c.id}">Modifier</button></td>
-    </tr>` : `
+  const rows = physical.map((c) => `
     <tr>
       <td class="code"><a href="#/c/${encodeURIComponent(c.code)}">${esc(c.code)}</a></td>
       <td>${esc(c.location) || '<span class="muted">—</span>'}</td>
@@ -365,12 +381,11 @@ function adminCopiesHtml(book) {
         <a class="btn btn-small ${c.loan ? 'btn-ok' : 'btn-primary'}" href="#/c/${encodeURIComponent(c.code)}">${c.loan ? 'Retour' : 'Prêter'}</a>
         <button class="btn btn-small" data-edit-copy="${c.id}">Modifier</button>
       </td>
-    </tr>`)).join('');
+    </tr>`).join('');
   return `
-    ${book.copies.length ? `<div class="table-wrap"><table class="stack"><thead><tr><th>Code</th><th>Emplacement</th><th>État</th><th>Étiquette</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Aucun exemplaire.</p>'}
+    ${physical.length ? `<div class="table-wrap"><table class="stack"><thead><tr><th>Code</th><th>Emplacement</th><th>État</th><th>Étiquette</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Aucun exemplaire papier.</p>'}
     <div class="btn-row" style="margin-top:12px">
       <button class="btn" id="add-copy">+ <span class="hide-mobile">Exemplaire </span>papier</button>
-      ${features().ebooks && !hasEbook ? '<button class="btn" id="add-ebook">+ <span class="hide-mobile">Exemplaire </span>numérique</button>' : ''}
       ${physical.length ? `<button class="btn" id="print-labels" title="Imprimer les étiquettes" aria-label="Imprimer les étiquettes">${iconText('print', 'Imprimer les étiquettes')}</button>` : ''}
     </div>`;
 }

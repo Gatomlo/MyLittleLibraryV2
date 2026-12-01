@@ -36,7 +36,7 @@ async function viewSettings() {
     list: (s.catalog && s.catalog.list) || DEFAULT_CATALOG_LIST,
     infinite: !!(s.catalog && s.catalog.infinite),
   };
-  const bookPage = { series: 'bottom', authors: 'bottom', copies: 'bottom', ...(s.bookPage || {}) };
+  const bookPage = { series: 'bottom', authors: 'bottom', copies: 'bottom', ebook: 'bottom', ...(s.bookPage || {}) };
   const search = { books: [], wishes: [], url: '', label: '', ...(s.search || {}) };
   const libraryUrl = location.origin + LIB;
   view().innerHTML = `
@@ -205,7 +205,7 @@ async function viewSettings() {
 
     <h2>Fiche d'un livre</h2>
     <form class="card" id="book-page-form">
-      ${[['series', 'Autres livres de la même série'], ['authors', 'Autres livres du même auteur'], ['copies', 'Exemplaires, prêts et réservations']].map(([k, l], i) => `
+      ${[['series', 'Autres livres de la même série'], ['authors', 'Autres livres du même auteur'], ['copies', 'Exemplaires papier, prêts et réservations'], ['ebook', 'Livre numérique']].map(([k, l], i) => `
         <label${i ? ' style="margin-top:14px"' : ''}>${l}</label>
         <div class="btn-row">
           ${[['bottom', 'Sous la fiche'], ['right', 'Colonne de droite'], ['left', 'Colonne de gauche (sous la couverture)'], ['off', 'Masqué']].map(([v, t]) => `
@@ -480,7 +480,7 @@ async function viewSettings() {
   $('#book-page-form').addEventListener('change', async () => {
     const pick = (k) => ($(`#book-page-form [name=${k}]:checked`) || {}).value || 'bottom';
     try {
-      await api('/api/settings', { method: 'PUT', body: { bookPage: { series: pick('series'), authors: pick('authors'), copies: pick('copies') } } });
+      await api('/api/settings', { method: 'PUT', body: { bookPage: { series: pick('series'), authors: pick('authors'), copies: pick('copies'), ebook: pick('ebook') } } });
       await loadSettings();
       toast('Fiche du livre mise à jour.');
     } catch (err) { toast(err.message, 'error'); }
